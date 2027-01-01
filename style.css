@@ -27,10 +27,10 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 .search svg{flex:none}
 .search input{flex:1;height:100%;padding:0 10px 0 0;border:0;outline:0;background:none;color:var(--cream);font:16px Figtree,"Noto Sans Tamil","Nirmala UI",sans-serif;appearance:none}
 .search input::placeholder{color:#cdb196;opacity:1}
-.found{margin-top:18px;font-size:18px;color:#d5e2c1}
+.found{margin:0;font-size:18px;color:#d5e2c1}
 .back{display:inline-flex;align-items:center;min-height:44px;color:var(--cream);text-underline-offset:5px}
 
-/* Header and WhatsApp button stay visible while scrolling */
+/* Header stays visible while scrolling */
 html{scroll-padding-top:90px}
 header{position:sticky;top:0;z-index:5;background:var(--black)}
 header .wrap{padding-block:10px}
@@ -113,6 +113,11 @@ header .wrap{padding-block:10px}
 .range>.wrap{padding-block:clamp(36px,5vw,72px)}
 .range h2{font-size:clamp(30px,3.4vw,44px)}
 h2 [lang=ta]{display:block;margin-top:6px;font-size:.56em;color:var(--sprout)}
+/* While searching: only the results, right under the search bar */
+.searching .home,.searching .range h2{display:none}
+.searching .range{min-height:70svh}
+.searching .range>.wrap{padding-top:14px}
+.searching .grid{margin-top:12px}
 /* Computer view: 6 columns with 5 products in each, read left to right */
 .grid{list-style:none;margin:clamp(24px,3vw,40px) 0 0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(6,minmax(0,1fr))}
 .grid li:not([hidden]){display:flex;flex-direction:column;gap:12px;padding:12px;border-radius:16px;background:#f7efe1;color:#2a1609;transition:box-shadow .25s}
@@ -189,7 +194,7 @@ address strong{font-size:21px}
   header .wrap{flex-wrap:wrap;gap:8px 12px}
   .search{order:3;flex:1 0 100%;max-width:none;height:44px}
 }
-@media(max-width:480px){.brand{font-size:21px;gap:8px}.brand img{width:46px;height:46px}.brand small,.brand .tag{font-size:13px}.brand .since{display:table;margin:3px 0 0;padding:1px 9px;font-size:14px}.brand .tag{margin:0}.order{padding:0 14px}.allergy{padding:18px!important}}
+@media(max-width:480px){.brand{font-size:21px;gap:8px}.brand img{width:46px;height:46px}.brand small,.brand .tag{font-size:13px}.brand .since{padding:2px 9px;font-size:14px}.order{padding:0 14px}.allergy{padding:18px!important}}
 @media(max-width:860px){
   .home{--cap:236px}
   .home .wrap{min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding-block:28px 24px}
