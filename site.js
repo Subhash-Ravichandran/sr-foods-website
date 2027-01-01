@@ -45,12 +45,32 @@ function open(on){panel.hidden=!on;view.setAttribute('aria-expanded',on);view.qu
 view.onclick=function(){open(panel.hidden)};
 bar.querySelector('.clear').onclick=function(){cart={};save();draw()};
 
+/* After "Place order" opens WhatsApp, the page goes back to its starting state.
+   WhatsApp can't tell us if Send was pressed, so the items can be brought back for a short time. */
+var note=el('section','cart sent');note.hidden=true;note.setAttribute('role','status');
+note.innerHTML='<div class="wrap cart-bar"><p><strong>Your order is open in WhatsApp.</strong> Press Send there to complete it.</p><button type="button" class="back-items">Bring items back</button></div>';
+document.body.append(note);
+var lastOrder=null,timer;
+function hideNote(){note.hidden=true;lastOrder=null;clearTimeout(timer)}
+function startTimer(){clearTimeout(timer);if(!note.hidden&&!document.hidden)timer=setTimeout(hideNote,20000)}
+document.addEventListener('visibilitychange',startTimer);
+note.querySelector('.back-items').onclick=function(){cart=lastOrder||{};hideNote();save();draw()};
+function ordered(){
+  if(!Object.keys(cart).length)return;
+  setTimeout(function(){ // let the link open first
+    lastOrder=cart;cart={};save();draw();
+    var s=document.querySelector('.search input');if(s&&s.value){s.value='';s.dispatchEvent(new Event('input'))}
+    scrollTo({top:0,behavior:'instant'});note.hidden=false;startTimer();
+  },400);
+}
+
 function message(){
   var ids=Object.keys(cart),total=0;
   var lines=ids.map(function(id,i){var c=cart[id];total+=c.q;return (i+1)+'. '+c.n+(c.s?' ('+c.s+')':'')+' - '+c.q});
   return 'Hello SR Foods, I would like to order:\n\n'+lines.join('\n')+'\n\nTotal count: '+total;
 }
 var top=document.querySelector('header .order'),plain=top&&top.href;
+place.addEventListener('click',ordered);if(top)top.addEventListener('click',ordered);
 function draw(){
   var ids=Object.keys(cart),total=ids.reduce(function(t,id){return t+cart[id].q},0);
   document.querySelectorAll('.qty').forEach(function(b){
@@ -69,6 +89,7 @@ function draw(){
       li.append(t,s);list.append(li);
     });
   }
+  if(ids.length&&!note.hidden)hideNote();
   bar.hidden=!ids.length;if(!ids.length)open(false);
   bar.querySelector('strong').textContent=total+(total===1?' item':' items');
   bar.querySelector('.names').textContent=ids.map(function(id){return cart[id].n+' × '+cart[id].q}).join(', ');
@@ -79,6 +100,26 @@ function draw(){
 addEventListener('storage',function(e){if(e.key===KEY){load();draw()}});
 addEventListener('pageshow',function(){load();draw()});
 load();draw();
+
+/* ---------- Search ---------- */
+var form=document.querySelector('.search'),grid=document.querySelector('.grid');
+if(form&&grid){
+  var box=form.querySelector('input'),found=document.querySelector('.found'),items=[].slice.call(grid.children);
+  var clean=function(t){return t.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()};
+  var texts=items.map(function(li){return clean(li.dataset.name+' '+li.querySelector('h3').textContent+' '+li.dataset.words)});
+  var search=function(){
+    var words=clean(box.value).split(' ').filter(Boolean),n=0;
+    items.forEach(function(li,i){var ok=words.every(function(w){return texts[i].indexOf(w)>-1});li.hidden=!ok;if(ok)n++});
+    found.hidden=!words.length;
+    found.textContent=n?n+(n===1?' product':' products')+' found for “'+box.value.trim()+'”':'No product found for “'+box.value.trim()+'”. Try another name in English or Tamil.';
+    return words.length;
+  };
+  var show=function(){document.getElementById('products').scrollIntoView({behavior:'instant'})};
+  box.addEventListener('input',function(){if(search())show()});
+  form.addEventListener('submit',function(e){e.preventDefault();if(search()){show();box.blur()}});
+  var q=new URLSearchParams(location.search).get('q');
+  if(q){box.value=q;search();addEventListener('load',show)}
+}
 
 /* ---------- Moving background ---------- */
 var hero=document.querySelector('.scene'),canvas=hero&&hero.querySelector('canvas');
