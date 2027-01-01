@@ -3,40 +3,90 @@
 'use strict';
 var PHONE='919842177770', KEY='srfoods-cart', MAX=999;
 
+/* ---------- Weights and prices in rupees: change them here only ----------
+   Product number: [weight, price]. A second pair is a second pack size. */
+var PRICES={
+  '01':[['100 g',50],['250 g',125]], // Pure Turmeric Powder
+  '02':[['100 g',50],['250 g',125]], // Pure Chilli Powder
+  '03':[['100 g',45],['250 g',115]], // Pure Coriander Powder
+  '04':[['100 g',50],['250 g',125]], // Sambar Powder
+  '05':[['100 g',50],['250 g',125]], // Kuzhambu Chilli Powder
+  '06':[['1 kg',160]],   // Gram Flour (Besan)
+  '07':[['500 g',50]],   // Punjab Wheat Flour
+  '08':[['500 g',50]],   // Pearl Millet Porridge Mix
+  '09':[['500 g',50]],   // Traditional Finger Millet Flour
+  '10':[['500 g',75]],   // Sprouted Finger Millet Flour
+  '11':[['500 g',75]],   // Sorghum Flour
+  '12':[['500 g',75]],   // Foxtail Millet Flour
+  '13':[['500 g',75]],   // Red Rice Puttu Flour
+  '14':[['200 g',100]],  // Mixed Grain Porridge Mix
+  '15':[['200 g',75]],   // Black Urad Kali Mix
+  '16':[['500 g',200]],  // Sprouted Health Mix
+  '17':[['1 kg',200]],   // Nutritious Multi-Grain Mix (Roasted)
+  '18':[['500 g',100]],  // Millet Dosa Mix
+  '19':[['400 g',100]],  // Millet Adai Mix
+  '20':[['500 g',40]],   // Rice Flour
+  '21':[['500 g',60]],   // Chettinad Murukku Mix
+  '22':[['100 g',60]],   // Bamboo (Moongil) Soup Mix
+  '23':[['50 g',40]],    // Dry Ginger Coffee Powder
+  '24':[['100 g',50]],   // Homemade Idli Podi
+  '25':[['100 g',50]],   // Horse Gram Powder
+  '26':[['100 g',60]],   // Sesame Seed Powder
+  '27':[['100 g',100]],  // Drumstick Leaf Powder
+  '28':[['100 g',80]],   // Curry Leaf Powder
+  '29':[['100 g',70]],   // Garlic Idli Podi
+  '30':[['500 g',50]]    // Himalayan Rock Salt
+};
+/* Cart id: the product number, plus "b" for the second pack size */
+var PACK={};
+Object.keys(PRICES).forEach(function(n){PRICES[n].forEach(function(p,i){PACK[n+(i?'b':'')]={s:p[0],p:p[1]}})});
+function rs(n){return '₹'+n.toLocaleString('en-IN')}
+
 /* ---------- Cart ---------- */
 var cart={};
 function load(){
-  try{cart=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){cart={}}
+  var old;try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){old={}}
+  cart={}; // weight and price always come from the list above, never from an old saved cart
+  Object.keys(old).forEach(function(id){
+    var q=Math.min(MAX,parseInt(old[id]&&old[id].q,10)||0);
+    if(PACK[id]&&q>0)cart[id]={n:String(old[id].n),q:q};
+  });
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(cart))}catch(e){}}
 function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
 function count(id){return cart[id]?cart[id].q:0}
-function setCount(id,name,size,q){
+function cost(id){return count(id)*PACK[id].p}
+function setCount(id,name,q){
   q=Math.max(0,Math.min(MAX,parseInt(q,10)||0));
-  if(q)cart[id]={n:name,s:size||'',q:q};else delete cart[id];
+  if(q)cart[id]={n:name,q:q};else delete cart[id];
   save();draw();
 }
-function stepper(id,name,size){
+function stepper(id,name){
+  var full=name+' '+PACK[id].s;
   var box=el('div','qty');box.dataset.id=id;
   var minus=el('button','minus','−'),input=el('input'),plus=el('button','plus','+');
   minus.type=plus.type='button';
-  minus.setAttribute('aria-label','Remove one '+name);plus.setAttribute('aria-label','Add one '+name);
+  minus.setAttribute('aria-label','Remove one '+full);plus.setAttribute('aria-label','Add one '+full);
   input.type='text';input.inputMode='numeric';input.maxLength=3;input.autocomplete='off';
-  input.setAttribute('aria-label','Count of '+name);
-  minus.onclick=function(){setCount(id,name,size,count(id)-1)};
-  plus.onclick=function(){setCount(id,name,size,count(id)+1)};
+  input.setAttribute('aria-label','Count of '+full);
+  minus.onclick=function(){setCount(id,name,count(id)-1)};
+  plus.onclick=function(){setCount(id,name,count(id)+1)};
   input.onfocus=function(){input.select()};
-  input.onchange=function(){setCount(id,name,size,input.value);input.value=count(id)};
+  input.onchange=function(){setCount(id,name,input.value);input.value=count(id)};
   input.onkeydown=function(e){if(e.key==='Enter')input.blur()};
   box.append(minus,input,plus);return box;
 }
 document.querySelectorAll('[data-item]').forEach(function(n){
-  n.append(stepper(n.dataset.item,n.dataset.name,n.dataset.size));
+  PRICES[n.dataset.item].forEach(function(p,i){
+    var buy=el('div','buy'),line=el('p','price');
+    line.append(el('span','',p[0]),' ',el('strong','',rs(p[1])));
+    buy.append(line,stepper(n.dataset.item+(i?'b':''),n.dataset.name));n.append(buy);
+  });
 });
 
 var bar=el('section','cart');bar.hidden=true;bar.setAttribute('aria-label','Your order');
-bar.innerHTML='<div class="wrap"><div class="cart-items" id="cart-items" hidden><div class="cart-top"><h2>Your order <span lang="ta">உங்கள் ஆர்டர்</span></h2><button type="button" class="clear">Clear all</button></div><ul></ul></div>'+
- '<div class="cart-bar"><button type="button" class="view" aria-expanded="false" aria-controls="cart-items"><strong></strong><span class="names"></span><span class="toggle">View items</span></button>'+
+bar.innerHTML='<div class="wrap"><div class="cart-items" id="cart-items" hidden><div class="cart-top"><h2>Your order <span lang="ta">உங்கள் ஆர்டர்</span></h2><button type="button" class="clear">Clear all</button></div><ul></ul><p class="total"><span>Total <span lang="ta">மொத்தம்</span></span><strong></strong></p></div>'+
+ '<div class="cart-bar"><button type="button" class="view" aria-expanded="false" aria-controls="cart-items"><strong class="sum"></strong><span class="names"></span><span class="toggle">View items</span></button>'+
  '<a class="order place" target="_blank" rel="noopener">Place order</a></div></div>';
 document.body.append(bar);
 var list=bar.querySelector('ul'),panel=bar.querySelector('.cart-items'),view=bar.querySelector('.view'),place=bar.querySelector('.place');
@@ -65,14 +115,15 @@ function ordered(){
 }
 
 function message(){
-  var ids=Object.keys(cart),total=0;
-  var lines=ids.map(function(id,i){var c=cart[id];total+=c.q;return (i+1)+'. '+c.n+(c.s?' ('+c.s+')':'')+' - '+c.q});
-  return 'Hello SR Foods, I would like to order:\n\n'+lines.join('\n')+'\n\nTotal count: '+total;
+  var ids=Object.keys(cart),total=0,value=0;
+  var lines=ids.map(function(id,i){var c=cart[id];total+=c.q;value+=cost(id);return (i+1)+'. '+c.n+' ('+PACK[id].s+')\n    '+c.q+' × '+rs(PACK[id].p)+' = '+rs(cost(id))});
+  return 'Hello SR Foods, I would like to order:\n\n'+lines.join('\n')+'\n\nTotal items: '+total+'\n*Total value: '+rs(value)+'*';
 }
 var top=document.querySelector('header .order'),plain=top&&top.href;
 place.addEventListener('click',ordered);if(top)top.addEventListener('click',ordered);
 function draw(){
   var ids=Object.keys(cart),total=ids.reduce(function(t,id){return t+cart[id].q},0);
+  var value=rs(ids.reduce(function(t,id){return t+cost(id)},0));
   document.querySelectorAll('.qty').forEach(function(b){
     var q=count(b.dataset.id),i=b.querySelector('input');
     if(document.activeElement!==i||!b.closest('.cart'))i.value=q;
@@ -84,15 +135,17 @@ function draw(){
     list.textContent='';
     ids.forEach(function(id){
       var c=cart[id],li=el('li');li.dataset.id=id;
-      var t=el('span','',c.n);if(c.s)t.append(el('small','',c.s));
-      var s=stepper(id,c.n,c.s);s.classList.add('on');s.querySelector('input').value=c.q;
-      li.append(t,s);list.append(li);
+      var t=el('span','',c.n);t.append(el('small','',PACK[id].s+' × '+rs(PACK[id].p)));
+      var s=stepper(id,c.n);s.classList.add('on');s.querySelector('input').value=c.q;
+      li.append(t,s,el('strong','amount'));list.append(li);
     });
   }
+  [].forEach.call(list.children,function(n){n.querySelector('.amount').textContent=rs(cost(n.dataset.id))});
+  panel.querySelector('.total strong').textContent=value;
   if(ids.length&&!note.hidden)hideNote();
   bar.hidden=!ids.length;if(!ids.length)open(false);
-  bar.querySelector('strong').textContent=total+(total===1?' item':' items');
-  bar.querySelector('.names').textContent=ids.map(function(id){return cart[id].n+' × '+cart[id].q}).join(', ');
+  bar.querySelector('.sum').textContent=total+(total===1?' item':' items')+' · '+value;
+  bar.querySelector('.names').textContent=ids.map(function(id){return cart[id].n+' '+PACK[id].s+' × '+cart[id].q}).join(', ');
   var url='https://wa.me/'+PHONE+'?text='+encodeURIComponent(message());
   place.href=url;if(top)top.href=ids.length?url:plain;
   document.body.style.paddingBottom=ids.length?bar.querySelector('.cart-bar').offsetHeight+'px':'';
