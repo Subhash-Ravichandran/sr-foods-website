@@ -101,6 +101,9 @@ header .wrap{padding-block:10px}
 .total{display:flex;align-items:baseline;justify-content:space-between;padding:10px 4px 4px 0;border-top:2px solid var(--sprout);font-size:20px;font-weight:600}
 .total [lang=ta]{margin-left:6px;font-size:16px;color:var(--sprout)}
 .total strong{font-size:26px;line-height:1.2;color:#ffc845}
+.delivery{padding-top:10px;font-size:15px;line-height:1.4;color:#f3dfc8}
+.delivery span{display:block;color:var(--sprout)}
+.cart-items[hidden]+.delivery span{display:none} /* Tamil line shows when the cart is open */
 .sum{font-variant-numeric:tabular-nums}
 .cart li small{display:block;font-size:15px;color:#c4d3ae}
 .cart li .qty{flex:none;width:148px}
